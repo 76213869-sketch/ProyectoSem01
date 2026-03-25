@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGENTICOS — v1 Cyberpunk</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00f5ff;
+    --magenta: #ff00aa;
+    --yellow: #ffff00;
+    --dark: #020610;
+    --dark2: #050d1a;
+    --grid: #0a1628;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  canvas#bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.3;
+  }
+
+  .content { position: relative; z-index: 1; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    position: relative;
+  }
+
+  .scanline {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,245,255,0.015) 2px,
+      rgba(0,245,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .hero-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.5em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s forwards 0.3s;
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(3rem, 10vw, 8rem);
+    font-weight: 900;
+    line-height: 0.9;
+    text-transform: uppercase;
+    position: relative;
+    opacity: 0;
+    animation: fadeUp 0.8s forwards 0.6s;
+  }
+
+  .hero-title span {
+    display: block;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(0,245,255,0.5));
+  }
+
+  .glitch {
+    position: relative;
+  }
+  .glitch::before,
+  .glitch::after {
+    content: 'AGENTICOS';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .glitch::before {
+    animation: glitch1 3s infinite;
+    clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+  }
+  .glitch::after {
+    animation: glitch2 3s infinite;
+    clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+  }
+
+  @keyframes glitch1 {
+    0%,90%,100% { transform: translate(0); opacity: 0; }
+    92% { transform: translate(-4px, 2px); opacity: 0.8; }
+    94% { transform: translate(4px, -2px); opacity: 0.8; }
+    96% { transform: translate(0); opacity: 0; }
+  }
+  @keyframes glitch2 {
+    0%,90%,100% { transform: translate(0); opacity: 0; }
+    93% { transform: translate(4px, 2px); opacity: 0.8; }
+    95% { transform: translate(-4px, -2px); opacity: 0.8; }
+    97% { transform: translate(0); opacity: 0; }
+  }
+
+  .hero-sub {
+    font-size: 1rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.3em;
+    margin-top: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s forwards 0.9s;
+  }
+
+  .hero-sub span { color: var(--cyan); }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s forwards 1.5s;
+  }
+  .scroll-hint span { font-size: 0.65rem; letter-spacing: 0.4em; color: var(--cyan); }
+  .scroll-arrow {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(var(--cyan), transparent);
+    animation: scrollPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes scrollPulse { 0%,100%{opacity:1;transform:scaleY(1)} 50%{opacity:0.3;transform:scaleY(0.5)} }
+
+  /* SECTION */
+  section {
+    padding: 6rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.5em;
+    color: var(--magenta);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .section-line {
+    width: 80px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    margin: 1.5rem auto 0;
+  }
+
+  /* TEAM GRID */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .member-card {
+    background: linear-gradient(135deg, rgba(0,245,255,0.04), rgba(255,0,170,0.04));
+    border: 1px solid rgba(0,245,255,0.15);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s ease;
+    cursor: pointer;
+  }
+
+  .member-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0,245,255,0.05), transparent);
+    transition: left 0.6s ease;
+  }
+  .member-card:hover::before { left: 100%; }
+  .member-card:hover {
+    border-color: var(--cyan);
+    transform: translateY(-5px);
+    box-shadow: 0 20px 60px rgba(0,245,255,0.15), 0 0 0 1px rgba(0,245,255,0.3);
+  }
+
+  .card-corner {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--cyan);
+    border-style: solid;
+    z-index: 2;
+  }
+  .card-corner.tl { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+  .card-corner.tr { top: 6px; right: 6px; border-width: 2px 2px 0 0; }
+  .card-corner.bl { bottom: 6px; left: 6px; border-width: 0 0 2px 2px; }
+  .card-corner.br { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+
+  .photo-wrap {
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    position: relative;
+    background: var(--dark2);
+  }
+
+  .photo-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0a1628, #050d1a);
+    border-bottom: 1px solid rgba(0,245,255,0.1);
+    gap: 0.75rem;
+  }
+
+  .photo-placeholder .icon {
+    width: 60px;
+    height: 60px;
+    border: 2px dashed rgba(0,245,255,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
+  .photo-placeholder .hint {
+    font-size: 0.6rem;
+    color: rgba(0,245,255,0.4);
+    letter-spacing: 0.2em;
+    text-align: center;
+    padding: 0 1rem;
+  }
+
+  .photo-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: grayscale(30%) contrast(1.1);
+    transition: filter 0.4s;
+  }
+  .member-card:hover .photo-wrap img { filter: grayscale(0%) contrast(1.2); }
+
+  .card-body { padding: 1.25rem; }
+
+  .member-id {
+    font-size: 0.6rem;
+    color: var(--cyan);
+    letter-spacing: 0.4em;
+    margin-bottom: 0.4rem;
+    opacity: 0.7;
+  }
+
+  .member-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .member-role {
+    font-size: 0.7rem;
+    color: var(--magenta);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .member-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .skill-tag {
+    font-size: 0.55rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid rgba(0,245,255,0.2);
+    color: rgba(0,245,255,0.7);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ABOUT */
+  .about-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .about-text h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--cyan);
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+
+  .about-text p {
+    font-size: 0.9rem;
+    line-height: 1.9;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 1rem;
+  }
+
+  .about-text p span { color: var(--cyan); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .stat-box {
+    background: rgba(0,245,255,0.03);
+    border: 1px solid rgba(0,245,255,0.1);
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-box::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  }
+
+  .stat-number {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+    display: block;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid rgba(0,245,255,0.1);
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.5rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+
+  .footer-text {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 0.3em;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 768px) {
+    .about-wrap { grid-template-columns: 1fr; gap: 2rem; }
+    .team-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div class="scanline"></div>
+
+<div class="content">
+  <!-- HERO -->
+  <div class="hero">
+    <p class="hero-label">// equipo de tecnología & programación</p>
+    <h1 class="hero-title">
+      <span class="glitch">AGENTICOS</span>
+    </h1>
+    <p class="hero-sub">5 MENTES · <span>CÓDIGO INFINITO</span> · UN OBJETIVO</p>
+    <div class="scroll-hint">
+      <span>SCROLL</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </div>
+
+  <!-- TEAM -->
+  <section>
+    <div class="section-header">
+      <p class="section-label">// nuestro equipo</p>
+      <h2 class="section-title">Los Agentes</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="team-grid">
+
+      <!-- MIEMBRO 1 -->
+      <div class="member-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+        <div class="photo-wrap">
+          <!-- REEMPLAZA src con tu imagen -->
+          <!-- <img src="foto1.jpg" alt="Miembro 1"> -->
+          <div class="photo-placeholder">
+            <div class="icon">👤</div>
+            <p class="hint">INSERTAR FOTO AQUÍ</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="member-id">AGENTE_01</p>
+          <h3 class="member-name">Nombre Uno</h3>
+          <p class="member-role">Rol / Cargo</p>
+          <div class="member-skills">
+            <span class="skill-tag">Python</span>
+            <span class="skill-tag">AI</span>
+            <span class="skill-tag">Data</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIEMBRO 2 -->
+      <div class="member-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+        <div class="photo-wrap">
+          <!-- <img src="foto2.jpg" alt="Miembro 2"> -->
+          <div class="photo-placeholder">
+            <div class="icon">👤</div>
+            <p class="hint">INSERTAR FOTO AQUÍ</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="member-id">AGENTE_02</p>
+          <h3 class="member-name">Nombre Dos</h3>
+          <p class="member-role">Rol / Cargo</p>
+          <div class="member-skills">
+            <span class="skill-tag">React</span>
+            <span class="skill-tag">UI/UX</span>
+            <span class="skill-tag">CSS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIEMBRO 3 -->
+      <div class="member-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+        <div class="photo-wrap">
+          <!-- <img src="foto3.jpg" alt="Miembro 3"> -->
+          <div class="photo-placeholder">
+            <div class="icon">👤</div>
+            <p class="hint">INSERTAR FOTO AQUÍ</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="member-id">AGENTE_03</p>
+          <h3 class="member-name">Nombre Tres</h3>
+          <p class="member-role">Rol / Cargo</p>
+          <div class="member-skills">
+            <span class="skill-tag">Node.js</span>
+            <span class="skill-tag">API</span>
+            <span class="skill-tag">Cloud</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIEMBRO 4 -->
+      <div class="member-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+        <div class="photo-wrap">
+          <!-- <img src="foto4.jpg" alt="Miembro 4"> -->
+          <div class="photo-placeholder">
+            <div class="icon">👤</div>
+            <p class="hint">INSERTAR FOTO AQUÍ</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="member-id">AGENTE_04</p>
+          <h3 class="member-name">Nombre Cuatro</h3>
+          <p class="member-role">Rol / Cargo</p>
+          <div class="member-skills">
+            <span class="skill-tag">Security</span>
+            <span class="skill-tag">DevOps</span>
+            <span class="skill-tag">Linux</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MIEMBRO 5 -->
+      <div class="member-card">
+        <div class="card-corner tl"></div>
+        <div class="card-corner tr"></div>
+        <div class="card-corner bl"></div>
+        <div class="card-corner br"></div>
+        <div class="photo-wrap">
+          <!-- <img src="foto5.jpg" alt="Miembro 5"> -->
+          <div class="photo-placeholder">
+            <div class="icon">👤</div>
+            <p class="hint">INSERTAR FOTO AQUÍ</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="member-id">AGENTE_05</p>
+          <h3 class="member-name">Nombre Cinco</h3>
+          <p class="member-role">Rol / Cargo</p>
+          <div class="member-skills">
+            <span class="skill-tag">ML</span>
+            <span class="skill-tag">Analytics</span>
+            <span class="skill-tag">SQL</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section>
+    <div class="about-wrap">
+      <div class="about-text">
+        <h3>// Nuestra Misión</h3>
+        <p>Somos <span>AGENTICOS</span>, un equipo de 5 agentes especializados en tecnología y programación. Construimos soluciones inteligentes que desafían los límites de lo posible.</p>
+        <p>Cada miembro aporta una habilidad única al sistema. Juntos formamos un <span>stack completo</span> capaz de atacar cualquier problema desde múltiples ángulos simultáneamente.</p>
+        <p>Nuestra filosofía: <span>código limpio, resultados impacto, zero downtime</span> en la creatividad.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-number">5</span>
+          <span class="stat-label">Agentes</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-number">∞</span>
+          <span class="stat-label">Ideas</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-number">01</span>
+          <span class="stat-label">Equipo</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-number">100%</span>
+          <span class="stat-label">Commit</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">AGENTICOS</div>
+    <p class="footer-text">// TECNOLOGÍA & PROGRAMACIÓN · TODOS LOS DERECHOS RESERVADOS</p>
+  </footer>
+</div>
+
+<script>
+  // Animated background grid + particles
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const particles = Array.from({length: 80}, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * 0.5,
+    vy: (Math.random() - 0.5) * 0.5,
+    size: Math.random() * 2 + 0.5,
+    opacity: Math.random() * 0.7 + 0.1
+  }));
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(0,245,255,0.04)';
+    ctx.lineWidth = 1;
+    const gs = 60;
+    for (let x = 0; x < canvas.width; x += gs) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += gs) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Particles + connections
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,245,255,${p.opacity})`;
+      ctx.fill();
+    });
+
+    particles.forEach((p, i) => {
+      particles.slice(i + 1).forEach(q => {
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < 120) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(0,245,255,${0.15 * (1 - d/120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      });
+    });
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  // Scroll fade-in for cards
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.member-card, .stat-box').forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(30px)';
+    el.style.transition = `all 0.6s ease ${i * 0.1}s`;
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
